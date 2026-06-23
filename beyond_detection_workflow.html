@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beyond Detection — System Workflow Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #070b14;
+    --surface: #0d1424;
+    --surface2: #111827;
+    --border: #1e2d45;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #10b981;
+    --accent-purple: #8b5cf6;
+    --accent-orange: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-pink: #ec4899;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #475569;
+    --edge-color: #f59e0b;
+    --understand-color: #3b82f6;
+    --predict-color: #8b5cf6;
+    --explain-color: #10b981;
+    --dna-color: #ec4899;
+    --analytics-color: #06b6d4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  .page-header .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .page-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .page-header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .pipeline {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .input-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0;
+  }
+
+  .input-box {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 32px;
+    text-align: center;
+    width: 320px;
+  }
+
+  .input-box .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .input-box .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .input-box .sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .arrow-down {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 40px;
+    position: relative;
+  }
+
+  .arrow-down::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1.5px;
+    height: 28px;
+    background: var(--border);
+  }
+
+  .arrow-down::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid var(--border);
+  }
+
+  .arrow-down.colored::before { background: var(--arrow-color, var(--border)); }
+  .arrow-down.colored::after { border-top-color: var(--arrow-color, var(--border)); }
+
+  .stage {
+    border-radius: 16px;
+    border: 1.5px solid var(--stage-color, var(--border));
+    background: var(--surface);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .stage::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--stage-color, var(--border));
+  }
+
+  .stage-header {
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .stage-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--stage-color) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--stage-color) 30%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .stage-title-group { flex: 1; }
+
+  .stage-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--stage-color);
+    margin-bottom: 4px;
+  }
+
+  .stage-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+    letter-spacing: -0.01em;
+  }
+
+  .stage-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .stage-body {
+    padding: 18px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .stage-body.two-col { grid-template-columns: 1fr 1fr; }
+  .stage-body.four-col { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .section-block {
+    background: color-mix(in srgb, var(--stage-color) 6%, var(--surface2));
+    border: 1px solid color-mix(in srgb, var(--stage-color) 20%, var(--border));
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .section-block .block-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--stage-color);
+    margin-bottom: 8px;
+  }
+
+  .section-block ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .section-block ul li {
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .section-block ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--stage-color);
+    font-size: 10px;
+    top: 1px;
+  }
+
+  .model-tag {
+    display: inline-block;
+    background: color-mix(in srgb, var(--stage-color) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--stage-color) 25%, transparent);
+    color: var(--stage-color);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin: 2px 2px 2px 0;
+  }
+
+  .models-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 4px;
+  }
+
+  .io-row {
+    padding: 12px 24px;
+    background: color-mix(in srgb, var(--stage-color) 4%, var(--bg));
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .io-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .io-text {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .io-text span {
+    color: var(--stage-color);
+    font-weight: 500;
+  }
+
+  .violations-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .violation-chip {
+    background: color-mix(in srgb, var(--understand-color) 10%, var(--surface2));
+    border: 1px solid color-mix(in srgb, var(--understand-color) 25%, var(--border));
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .violation-chip .v-icon { font-size: 16px; margin-bottom: 4px; }
+  .violation-chip .v-name {
+    font-size: 9px;
+    color: var(--text-secondary);
+    line-height: 1.3;
+    font-weight: 500;
+  }
+
+  .output-terminal {
+    background: #050810;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #4ade80;
+    line-height: 1.7;
+    margin-top: 4px;
+  }
+
+  .output-terminal .t-label { color: var(--text-muted); }
+  .output-terminal .t-val { color: var(--stage-color, #4ade80); }
+
+  .analytics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    padding: 16px 24px;
+  }
+
+  .analytics-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .analytics-card .a-icon { font-size: 20px; margin-bottom: 6px; }
+  .analytics-card .a-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+  .analytics-card .a-sub { font-size: 11px; color: var(--text-secondary); }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .metric-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .metric-item .m-name { font-size: 11px; color: var(--text-secondary); }
+  .metric-item .m-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-green); font-weight: 600; }
+
+  .legend {
+    max-width: 1100px;
+    margin: 40px auto 0;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--dot-color);
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="eyebrow">System Workflow Architecture</div>
+  <h1>Beyond Detection</h1>
+  <p>Violation Detection · Behavioral Risk Prediction · Automated Evidence Intelligence</p>
+</div>
+
+<div class="pipeline">
+
+  <div class="input-row">
+    <div class="input-box">
+      <div class="label">Input</div>
+      <div class="title">Traffic Camera Feed</div>
+      <div class="sub">1080p / 4K · 30fps · RTSP Stream · Fixed / PTZ / Mobile</div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--edge-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--edge-color)">
+    <div class="stage-header">
+      <div class="stage-icon">⚡</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 1 · Edge Node (NVIDIA Jetson AGX Orin)</div>
+        <div class="stage-title">Image Preprocessing and Local Inference</div>
+        <div class="stage-subtitle">All models run locally. Only violation events are transmitted upstream. 95% bandwidth reduction.</div>
+      </div>
+    </div>
+    <div class="stage-body four-col">
+      <div class="section-block">
+        <div class="block-label">Enhancement</div>
+        <ul>
+          <li>Low light correction</li>
+          <li>Rain and fog removal</li>
+          <li>Motion blur deconvolution</li>
+          <li>Shadow normalization</li>
+          <li>Super resolution for plates</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">Restormer</span>
+          <span class="model-tag">Real-ESRGAN</span>
+          <span class="model-tag">CLAHE</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Object Detection</div>
+        <ul>
+          <li>Cars, buses, trucks</li>
+          <li>Motorcycles, bicycles</li>
+          <li>Auto-rickshaws</li>
+          <li>Riders, drivers</li>
+          <li>Pedestrians</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">YOLOv11</span>
+          <span class="model-tag">ByteTrack</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Pose and Scene</div>
+        <ul>
+          <li>Head, shoulder, hip keypoints</li>
+          <li>Lane boundaries</li>
+          <li>Stop lines</li>
+          <li>Parking zones</li>
+          <li>Road markings</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">RTMPose</span>
+          <span class="model-tag">SegFormer</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Plate Recognition</div>
+        <ul>
+          <li>Plate region detection</li>
+          <li>Perspective correction</li>
+          <li>OCR text extraction</li>
+          <li>Format validation</li>
+          <li>Registration lookup</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">YOLOv11-nano</span>
+          <span class="model-tag">PaddleOCR</span>
+          <span class="model-tag">Homography</span>
+        </div>
+      </div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">Raw camera frame at 30fps · RTSP video stream</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Enhanced image</span> · Tracked objects with IDs · Body keypoints · Segmented road scene · Extracted plate text · Violation event trigger</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--understand-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--understand-color)">
+    <div class="stage-header">
+      <div class="stage-icon">🧠</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 2 · Pillar 1</div>
+        <div class="stage-title">Understand: Traffic Knowledge Graph and Violation Reasoning</div>
+        <div class="stage-subtitle">Road scene as a graph. GNN reasons over relationships. Every decision has a traceable logic chain.</div>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="section-block">
+        <div class="block-label">Knowledge Graph Construction</div>
+        <ul>
+          <li>Vehicles, riders, signals as nodes</li>
+          <li>Lane markings, road signs as nodes</li>
+          <li>Zone context as graph attributes</li>
+          <li>Carries, crosses, faces as edges</li>
+          <li>Signal state linked to junction node</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">GraphSAGE</span>
+          <span class="model-tag">GAT</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">GNN Violation Reasoning</div>
+        <ul>
+          <li>Learns violation as subgraph pattern</li>
+          <li>Reasons over full scene context</li>
+          <li>One-way road attribute check</li>
+          <li>School / no-parking zone check</li>
+          <li>Produces traceable reasoning trace</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">Graph Attention Network</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Violation Fusion</div>
+        <ul>
+          <li>Combines all detector confidence scores</li>
+          <li>Calibrated via Temperature Scaling</li>
+          <li>High confidence → enforcement queue</li>
+          <li>Mid confidence → human review</li>
+          <li>Low confidence → discarded</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">LightGBM</span>
+          <span class="model-tag">Temperature Scaling</span>
+        </div>
+      </div>
+    </div>
+    <div class="violations-grid">
+      <div class="violation-chip"><div class="v-icon">🪖</div><div class="v-name">Helmet Non-Compliance</div></div>
+      <div class="violation-chip"><div class="v-icon">🚗</div><div class="v-name">Seatbelt Non-Compliance</div></div>
+      <div class="violation-chip"><div class="v-icon">🏍️</div><div class="v-name">Triple Riding</div></div>
+      <div class="violation-chip"><div class="v-icon">↔️</div><div class="v-name">Wrong Side Driving</div></div>
+      <div class="violation-chip"><div class="v-icon">🛑</div><div class="v-name">Stop Line Violation</div></div>
+      <div class="violation-chip"><div class="v-icon">🔴</div><div class="v-name">Red Light Violation</div></div>
+      <div class="violation-chip"><div class="v-icon">🅿️</div><div class="v-name">Illegal Parking</div></div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">Tracked objects · Keypoints · Segmented scene · Road context metadata · Signal state</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Violation type and class</span> · Structured reasoning trace · Calibrated confidence score · Enforcement or review routing decision</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--predict-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--predict-color)">
+    <div class="stage-header">
+      <div class="stage-icon">🔮</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 3 · Pillar 2</div>
+        <div class="stage-title">Predict: Predictive Risk Scoring and Evasion Detection</div>
+        <div class="stage-subtitle">Scores vehicle risk before a violation occurs. Catches camera evasion across the camera network.</div>
+      </div>
+    </div>
+    <div class="stage-body two-col">
+      <div class="section-block">
+        <div class="block-label">Spatio-Temporal Risk Scoring</div>
+        <ul>
+          <li>Monitors trajectories across 5-10 frames</li>
+          <li>Detects lane weaving and lateral deviation</li>
+          <li>Flags unsafe following distance</li>
+          <li>Scores sudden acceleration near zones</li>
+          <li>Outputs risk level and time-to-violation</li>
+          <li>Updates every second per vehicle</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">VideoSwin Transformer</span>
+          <span class="model-tag">ByteTrack</span>
+          <span class="model-tag">Optical Flow</span>
+        </div>
+        <div class="output-terminal" style="--stage-color: var(--predict-color); margin-top:12px">
+          <span class="t-label">risk_level: </span><span class="t-val">HIGH</span><br>
+          <span class="t-label">predicted: </span><span class="t-val">Wrong Lane Change</span><br>
+          <span class="t-label">time_to_violation: </span><span class="t-val">2.7 sec</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Camera Evasion Detection</div>
+        <ul>
+          <li>Links same vehicle across camera feeds</li>
+          <li>Monitors rider count per camera zone</li>
+          <li>Flags sudden count drop near camera</li>
+          <li>Detects count restoration after zone</li>
+          <li>Logs evasion as behavioral evidence</li>
+          <li>Feeds directly into Road Safety Score</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">FastReID</span>
+          <span class="model-tag">TransReID</span>
+          <span class="model-tag">Statistical Anomaly Detector</span>
+        </div>
+        <div class="output-terminal" style="--stage-color: var(--predict-color); margin-top:12px">
+          <span class="t-label">vehicle: </span><span class="t-val">MH12AB1234</span><br>
+          <span class="t-label">before_cam4: </span><span class="t-val">3 riders</span><br>
+          <span class="t-label">at_cam4: </span><span class="t-val">1 rider</span><br>
+          <span class="t-label">after_cam4: </span><span class="t-val">3 riders</span><br>
+          <span class="t-label">evasion_conf: </span><span class="t-val">91%</span>
+        </div>
+      </div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">Vehicle trajectories across frames · Scene graph state · Cross-camera vehicle appearance embeddings</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Risk score per vehicle</span> · Predicted violation type · Time-to-violation estimate · Evasion attempt flag with confidence</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--explain-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--explain-color)">
+    <div class="stage-header">
+      <div class="stage-icon">📋</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 4 · Pillar 3</div>
+        <div class="stage-title">Explain: Reconstruction, Evidence Intelligence and Court-Ready Packaging</div>
+        <div class="stage-subtitle">Every confirmed violation auto-generates a trajectory replay, signed evidence bundle, and natural language report.</div>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="section-block">
+        <div class="block-label">Violation Reconstruction Engine</div>
+        <ul>
+          <li>5-second clip around violation event</li>
+          <li>Dense optical flow estimation</li>
+          <li>Ground plane projection via homography</li>
+          <li>Speed and position at each frame</li>
+          <li>Signal state timeline overlaid</li>
+          <li>Annotated trajectory replay video</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">RAFT Optical Flow</span>
+          <span class="model-tag">ByteTrack</span>
+          <span class="model-tag">Homography</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Cryptographic Evidence Package</div>
+        <ul>
+          <li>SHA-256 hash of original image bytes</li>
+          <li>Hardware TPM signing on edge node</li>
+          <li>Tamper-proof immutable storage</li>
+          <li>GPS coordinates and timestamp</li>
+          <li>Camera ID and model versions logged</li>
+          <li>Any modification breaks signature</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">SHA-256</span>
+          <span class="model-tag">TPM Signing</span>
+          <span class="model-tag">Content-Addressed Storage</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">VLM Natural Language Report</div>
+        <ul>
+          <li>Annotated image and metadata as input</li>
+          <li>Generates plain English violation description</li>
+          <li>Includes time, location, plate, confidence</li>
+          <li>Officers review report not raw footage</li>
+          <li>Runs on uncertain cases via cloud</li>
+          <li>Reduces dispute rate and review time</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">Qwen2.5-VL</span>
+          <span class="model-tag">Florence-2</span>
+        </div>
+        <div class="output-terminal" style="--stage-color: var(--explain-color); margin-top:10px; font-size:10px">
+          At 14:32:11 on MG Road Cam 4,<br>
+          plate <span class="t-val">MH12AB1234</span> carried 3 riders.<br>
+          No helmets detected.<br>
+          <span class="t-label">Confidence: </span><span class="t-val">97%</span>
+        </div>
+      </div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">5-second video clip · Violation metadata · Annotated image · Plate text · Signal state log</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Signed evidence bundle</span> · Annotated trajectory replay · NL violation report · Immutable storage record with timestamp and GPS</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--dna-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--dna-color)">
+    <div class="stage-header">
+      <div class="stage-icon">🧬</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 5 · Long-Term Profiling</div>
+        <div class="stage-title">Behavior DNA and Road Safety Score</div>
+        <div class="stage-subtitle">Every vehicle builds a behavioral profile. High-risk vehicles are flagged for priority enforcement before the next violation.</div>
+      </div>
+    </div>
+    <div class="stage-body two-col">
+      <div class="section-block">
+        <div class="block-label">Profile Inputs</div>
+        <ul>
+          <li>Confirmed violations with type and severity</li>
+          <li>Near-miss events from predictive engine</li>
+          <li>Camera evasion attempts logged</li>
+          <li>Time-decay weighting (recent = higher)</li>
+          <li>Cross-camera identity linking via ReID</li>
+          <li>Updated in real time after each event</li>
+        </ul>
+        <div class="models-wrap" style="margin-top:10px">
+          <span class="model-tag">LightGBM</span>
+          <span class="model-tag">FastReID</span>
+          <span class="model-tag">Time-Decay Aggregation</span>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Road Safety Score</div>
+        <ul>
+          <li>Score from 0 to 100 per vehicle</li>
+          <li>Low, Medium, High, Critical risk tiers</li>
+          <li>Enforcement priority flag for high scores</li>
+          <li>Officer mobile alert for critical vehicles</li>
+          <li>Score history queryable per plate</li>
+        </ul>
+        <div class="output-terminal" style="--stage-color: var(--dna-color); margin-top:12px">
+          <span class="t-label">plate: </span><span class="t-val">MH12AB1234</span><br>
+          <span class="t-label">violations: </span><span class="t-val">8</span><br>
+          <span class="t-label">near_misses: </span><span class="t-val">14</span><br>
+          <span class="t-label">evasion_attempts: </span><span class="t-val">3</span><br>
+          <span class="t-label">road_safety_score: </span><span class="t-val">91/100 CRITICAL</span>
+        </div>
+      </div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">Historical violation records · Near-miss log · Evasion flags · Timestamps per vehicle ID</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Road Safety Score per vehicle</span> · Risk tier classification · Enforcement priority flag · Officer dashboard profile</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--analytics-color)"></div>
+
+  <div class="stage" style="--stage-color: var(--analytics-color)">
+    <div class="stage-header">
+      <div class="stage-icon">📊</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Stage 6 · Backend Infrastructure</div>
+        <div class="stage-title">Analytics, Reporting and Scalable Storage</div>
+        <div class="stage-subtitle">Real-time stream processing, searchable records, violation trends, and federated model improvement.</div>
+      </div>
+    </div>
+    <div class="analytics-row">
+      <div class="analytics-card">
+        <div class="a-icon">🗺️</div>
+        <div class="a-title">Violation Heatmaps</div>
+        <div class="a-sub">Location and time aggregated. Identifies high-risk zones for resource deployment.</div>
+      </div>
+      <div class="analytics-card">
+        <div class="a-icon">📈</div>
+        <div class="a-title">Trend Analysis</div>
+        <div class="a-sub">Time-series decomposition. Separates seasonal patterns from long-term trends.</div>
+      </div>
+      <div class="analytics-card">
+        <div class="a-icon">🔍</div>
+        <div class="a-title">Searchable Records</div>
+        <div class="a-sub">Query by plate, time range, location, violation type. Results under 200ms.</div>
+      </div>
+      <div class="analytics-card">
+        <div class="a-icon">🤖</div>
+        <div class="a-title">Federated Learning</div>
+        <div class="a-sub">Edge nodes improve global models without sending raw footage to central servers.</div>
+      </div>
+    </div>
+    <div class="stage-body" style="border-top: 1px solid var(--border); padding-top:16px">
+      <div class="section-block">
+        <div class="block-label">Streaming Infrastructure</div>
+        <ul>
+          <li>Apache Kafka event streaming between tiers</li>
+          <li>Apache Flink real-time stream processing</li>
+          <li>Guaranteed delivery during connectivity loss</li>
+          <li>Horizontal scaling by adding partitions</li>
+        </ul>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Tiered Storage</div>
+        <ul>
+          <li>Hot: PostgreSQL + PostGIS (last 30 days)</li>
+          <li>Warm: Parquet on object storage (2 years)</li>
+          <li>Cold: Compressed archive (legal retention)</li>
+          <li>10x cost reduction hot to cold</li>
+        </ul>
+      </div>
+      <div class="section-block">
+        <div class="block-label">Reporting Outputs</div>
+        <ul>
+          <li>PDF summary reports on schedule</li>
+          <li>Per-camera performance monitoring</li>
+          <li>Officer mobile dashboard and alerts</li>
+          <li>Structured data export for government</li>
+        </ul>
+      </div>
+    </div>
+    <div class="io-row">
+      <div class="io-block">
+        <div class="io-label">Input</div>
+        <div class="io-text">Violation event stream from Kafka · Evidence packages · Road Safety Scores · Camera health metrics</div>
+      </div>
+      <div class="io-block">
+        <div class="io-label">Output</div>
+        <div class="io-text"><span>Live dashboard</span> · Violation heatmaps · Trend reports · Searchable violation database · Officer alerts · Federated model updates</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down colored" style="--arrow-color: var(--accent-green)"></div>
+
+  <div class="stage" style="--stage-color: var(--accent-green)">
+    <div class="stage-header">
+      <div class="stage-icon">🎯</div>
+      <div class="stage-title-group">
+        <div class="stage-eyebrow">Evaluation</div>
+        <div class="stage-title">Performance Targets</div>
+        <div class="stage-subtitle">Evaluated on held-out data stratified by weather, time of day, and camera angle.</div>
+      </div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-item"><span class="m-name">Object Detection mAP @ IoU 0.5</span><span class="m-val">&gt; 0.85</span></div>
+      <div class="metric-item"><span class="m-name">Per-Violation F1 Score</span><span class="m-val">&gt; 0.88</span></div>
+      <div class="metric-item"><span class="m-name">License Plate Recognition</span><span class="m-val">&gt; 92%</span></div>
+      <div class="metric-item"><span class="m-name">False Positive Rate (Enforcement)</span><span class="m-val">&lt; 2%</span></div>
+      <div class="metric-item"><span class="m-name">Edge Latency Per Frame</span><span class="m-val">&lt; 100ms</span></div>
+      <div class="metric-item"><span class="m-name">Violation Event to Cloud</span><span class="m-val">&lt; 350ms</span></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--edge-color)"></div>Edge Inference Layer</div>
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--understand-color)"></div>Pillar 1: Understand</div>
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--predict-color)"></div>Pillar 2: Predict</div>
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--explain-color)"></div>Pillar 3: Explain</div>
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--dna-color)"></div>Behavior DNA</div>
+  <div class="legend-item"><div class="legend-dot" style="--dot-color: var(--analytics-color)"></div>Analytics and Reporting</div>
+</div>
+
+</body>
+</html>
